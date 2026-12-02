@@ -1,0 +1,11 @@
+node_modules
+.env*
+!.env.example
+coverage
+.playwright-mcp
+.superpowers
+src/generated
+dist/
+.nuxt/
+.output/
+.vercel/

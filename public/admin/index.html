@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in · Omnifood Admin</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href="/img/favicon.png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" src="/vendor/ionicons/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="/vendor/ionicons/ionicons/ionicons.js"></script>
+    <script type="module" src="js/login.js"></script>
+  </head>
+  <body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased">
+    <div class="grid min-h-screen lg:grid-cols-2">
+      <!-- Brand panel (desktop only) -->
+      <aside class="relative hidden overflow-hidden bg-slate-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div class="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/20 blur-3xl"></div>
+        <div class="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-indigo-400/10 blur-3xl"></div>
+        <div class="relative flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-lg"><ion-icon name="restaurant-outline" aria-hidden="true"></ion-icon></span>
+          <span class="text-lg font-semibold">Omnifood <span class="font-normal text-slate-400">Admin</span></span>
+        </div>
+        <div class="relative max-w-md">
+          <p class="text-3xl font-semibold leading-tight tracking-tight">Update your website without touching code.</p>
+          <p class="mt-4 text-slate-300">Edit logos, recipes, testimonials and pricing. Changes show on the live page within seconds.</p>
+        </div>
+        <p class="relative text-sm text-slate-400">© 2026 Omnifood</p>
+      </aside>
+
+      <!-- Form -->
+      <main class="flex items-center justify-center px-4 py-12 sm:px-6">
+        <div class="w-full max-w-sm">
+          <div class="mb-8 flex items-center gap-2.5 lg:hidden">
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-lg text-white"><ion-icon name="restaurant-outline" aria-hidden="true"></ion-icon></span>
+            <span class="text-lg font-semibold">Omnifood Admin</span>
+          </div>
+
+          <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
+          <p class="mt-1.5 text-sm text-slate-500">Sign in to edit the Omnifood page.</p>
+
+          <div id="notice" class="mt-6 hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+
+          <form id="loginForm" class="mt-6 space-y-5" novalidate>
+            <div>
+              <label for="email" class="block text-sm font-medium text-slate-700">Email address</label>
+              <div class="relative mt-1.5">
+                <ion-icon name="mail-outline" aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-slate-400"></ion-icon>
+                <input id="email" name="email" type="email" autocomplete="username" required aria-describedby="emailError"
+                  class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700" />
+              </div>
+              <p id="emailError" class="mt-1.5 hidden text-sm text-rose-700"></p>
+            </div>
+
+            <div>
+              <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+              <div class="relative mt-1.5">
+                <ion-icon name="lock-closed-outline" aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-slate-400"></ion-icon>
+                <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="passwordError"
+                  class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700" />
+                <button type="button" id="togglePw" class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-500 hover:text-slate-700" aria-label="Show password" aria-pressed="false">
+                  <ion-icon name="eye-outline" aria-hidden="true" class="text-base"></ion-icon>
+                </button>
+              </div>
+              <p id="passwordError" class="mt-1.5 hidden text-sm text-rose-700"></p>
+            </div>
+
+            <label for="remember" class="flex cursor-pointer items-center gap-2">
+              <input type="checkbox" id="remember" name="remember" class="h-4 w-4 rounded border-slate-300 accent-brand-600" />
+              <span class="text-sm text-slate-600">Remember me for 30 days</span>
+            </label>
+
+            <button type="submit" id="submitBtn" class="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-70">
+              Sign in <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
