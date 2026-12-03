@@ -32,7 +32,7 @@ Design and plan: step 1 `docs/superpowers/specs/2026-12-02-node-server-signup-de
 - `src/lib/content.js` (`createContentSource(prisma)`): loads all lists, caches 60 s, shares one in-flight load, serves stale data if a reload fails and then waits one TTL before retrying. A change in the database shows on the page within about a minute (checked live: 24 s).
 - Still static in the HTML: hero text, section headings, the "5,000+ recipes" heading, the six hero customer photos, the sign-up form, the footer. **When you change content in the database, also update the HTML backup if you want the fallback to match** (`tests/blocks.test.js` has a golden test that the seed content renders exactly like the HTML backup, ignoring whitespace, alt texts and the leading `/` of image paths: keep it green when editing either side).
 - `.tag` has a neutral background; `tag--vegetarian/vegan/paleo` override it, other diets use the neutral one.
-- Node: `.nvmrc` says 24; `engines` allows `>=22.12` because the dev machine has 22.12.
+- Node: `.nvmrc` and `engines` say 24.x (Vercel uses `engines`; a range like `>=22.12` made it pick Node 26). The dev machine still has 22.12, so npm prints an engine warning locally; it does not stop anything.
 
 ## Admin area (`/admin`, `/api/admin`)
 

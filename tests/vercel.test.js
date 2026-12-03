@@ -117,3 +117,10 @@ describe('loadConfig on Vercel', () => {
     expect(loadConfig(base).blobToken).toBe('');
   });
 });
+
+describe('vercel.json redirects', () => {
+  // The CDN serves /admin without a redirect, so the relative script paths of the page would break.
+  it('sends /admin to /admin/', () => {
+    expect(vercelJson.redirects).toContainEqual({ source: '/admin', destination: '/admin/', permanent: false });
+  });
+});

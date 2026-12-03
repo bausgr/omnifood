@@ -5,7 +5,7 @@
   "description": "Omnifood landing page served by Express, with Brevo sign-up and email confirmation.",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --import tsx --watch src/server.js",
