@@ -160,12 +160,75 @@ describe('createContentSource', () => {
     expect(await source.load()).toEqual(first);
   });
 
-  it('rejects when the first load fails, and tries again next time', async () => {
+  it('rejects when the first load fails, and tries again after one ttl', async () => {
+    let clock = 1_000;
     const prisma = fakePrisma();
     prisma.feature.findMany.mockRejectedValueOnce(new Error('db down'));
-    const source = createContentSource(prisma);
+    const source = createContentSource(prisma, { ttlMs: 60_000, now: () => clock });
     await expect(source.load()).rejects.toThrow('db down');
+    clock += 61_000;
     const content = await source.load();
+    expect(content.features).toHaveLength(1);
+  });
+
+  it('does not query again within one ttl after a failed first load', async () => {
+    let clock = 1_000;
+    const prisma = fakePrisma();
+    prisma.feature.findMany.mockRejectedValue(new Error('db down'));
+    const source = createContentSource(prisma, { ttlMs: 60_000, now: () => clock });
+    await expect(source.load()).rejects.toThrow('db down');
+    const attempts = prisma.feature.findMany.mock.calls.length;
+    clock += 5_000;
+    await expect(source.load()).rejects.toThrow('db down');
+    await expect(source.load()).rejects.toThrow('db down');
+    expect(prisma.feature.findMany.mock.calls.length).toBe(attempts);
+    clock += 61_000;
+    await expect(source.load()).rejects.toThrow('db down');
+    expect(prisma.feature.findMany.mock.calls.length).toBe(attempts + 1);
+  });
+
+  it('invalidate() lets the next load retry at once after a failed first load', async () => {
+    const prisma = fakePrisma();
+    prisma.feature.findMany.mockRejectedValueOnce(new Error('db down'));
+    const source = createContentSource(prisma, { ttlMs: 60_000, now: () => 1_000 });
+    await expect(source.load()).rejects.toThrow('db down');
+    source.invalidate();
+    expect((await source.load()).features).toHaveLength(1);
+  });
+
+  it('stops serving stale content once it is older than maxStaleMs, so the page uses its backup', async () => {
+    let clock = 0;
+    const prisma = fakePrisma();
+    const source = createContentSource(prisma, { ttlMs: 60_000, maxStaleMs: 900_000, now: () => clock });
+    const first = await source.load();
+    prisma.recipe.findMany.mockRejectedValue(new Error('db down'));
+    clock += 600_000;
+    expect(await source.load()).toEqual(first);
+    clock += 400_000; // 1,000 s after the last good load
+    await expect(source.load()).rejects.toThrow('db down');
+  });
+
+  it('recovers after a too-old stale copy was dropped, once the database is back', async () => {
+    let clock = 0;
+    const prisma = fakePrisma();
+    const source = createContentSource(prisma, { ttlMs: 60_000, maxStaleMs: 900_000, now: () => clock });
+    await source.load();
+    prisma.recipe.findMany.mockRejectedValueOnce(new Error('db down'));
+    clock += 1_000_000;
+    await expect(source.load()).rejects.toThrow('db down');
+    clock += 61_000;
+    expect((await source.load()).recipes).toHaveLength(1);
+  });
+
+  it('skips a testimonial whose customer is missing instead of failing the whole load', async () => {
+    const prisma = fakePrisma({
+      testimonial: [
+        { description: 'Orphan', customer: null },
+        { description: 'Fine', customer: { name: 'Ana', avatarUrl: null } },
+      ],
+    });
+    const content = await createContentSource(prisma).load();
+    expect(content.testimonials).toEqual([{ description: 'Fine', customerName: 'Ana', avatarUrl: null }]);
     expect(content.features).toHaveLength(1);
   });
 });
