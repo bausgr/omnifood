@@ -10,6 +10,7 @@ import { adminSecurityHeaders, isAdminPath, issueCsrfCookie, publicSecurityHeade
 
 const ioniconsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'node_modules', 'ionicons', 'dist');
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const pageDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'page');
 
 // `admin` is { auth, store }: without it nothing under /admin or /api/admin is mounted.
 export function createApp({ config, brevo, users, content, admin, now = Date.now, ipLimit }) {
@@ -24,15 +25,15 @@ export function createApp({ config, brevo, users, content, admin, now = Date.now
   const adminHeaders = adminSecurityHeaders();
   app.use((req, res, next) => (isAdminPath(req.path) ? adminHeaders : publicHeaders)(req, res, next));
 
-  // The home page comes from the database (with index.html as the backup). Without a content
-  // source it is just the static file, below.
-  if (content) {
-    const page = createPageRenderer({ html: fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8'), content });
-    app.get(['/', '/index.html'], async (req, res) => {
-      res.set('Cache-Control', 'no-cache');
-      res.type('html').send(await page.render());
-    });
-  }
+  // The home page comes from the database, with src/page/index.html as the backup (it lives
+  // outside public/ so Vercel's CDN cannot answer "/" with the static file). Without a content
+  // source the file is sent as it is.
+  const pageHtml = fs.readFileSync(path.join(pageDir, 'index.html'), 'utf8');
+  const page = content ? createPageRenderer({ html: pageHtml, content }) : null;
+  app.get(['/', '/index.html'], async (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.type('html').send(page ? await page.render() : pageHtml);
+  });
 
   if (admin) {
     // The admin pages are static files; they get a CSRF cookie so the sign-in form can post.

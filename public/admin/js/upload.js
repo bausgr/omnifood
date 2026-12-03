@@ -19,3 +19,6 @@ export async function uploadPicture(section, file) {
   if (!res.ok) return { error: (await readError(res)).error };
   return { path: (await res.json()).path };
 }
+
+// A stored picture is a path under public/ or (on Vercel) a full Vercel Blob URL.
+export const imageSrc = (path) => (path.startsWith('https://') ? path : `/${path}`);

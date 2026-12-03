@@ -3,7 +3,7 @@
 import { API, apiFetch, requireSession } from './auth.js';
 import { renderShell } from './layout.js';
 import { confirmDialog, esc, readError, showFieldErrors, toast } from './ui.js';
-import { ACCEPTED_PICTURES, pictureProblem, uploadPicture } from './upload.js';
+import { ACCEPTED_PICTURES, imageSrc, pictureProblem, uploadPicture } from './upload.js';
 
 const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700';
 const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -64,7 +64,7 @@ function setPhoto(form, { path, file }) {
   photo.path = path;
   photo.file = file;
   photo.previewUrl = file ? URL.createObjectURL(file) : null;
-  const shown = photo.previewUrl ?? (path ? `/${path}` : '');
+  const shown = photo.previewUrl ?? (path ? imageSrc(path) : '');
   const preview = form.querySelector('#avatarPreview');
   preview.src = shown;
   preview.classList.toggle('hidden', !shown);
@@ -239,7 +239,7 @@ function render(focusSelector) {
         !item.isActive ? `<span class="${PILL} bg-slate-100 text-slate-600 ring-slate-500/20">Switched off</span>` : '',
       ].join('');
       return `<li class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
-        ${item.avatarUrl ? `<img src="/${esc(item.avatarUrl)}" alt="" class="h-10 w-10 shrink-0 rounded-full border border-slate-200 bg-slate-50 object-cover" />` : ''}
+        ${item.avatarUrl ? `<img src="${esc(imageSrc(item.avatarUrl))}" alt="" class="h-10 w-10 shrink-0 rounded-full border border-slate-200 bg-slate-50 object-cover" />` : ''}
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-slate-900">${name}${pills}</p>
           <p class="truncate text-sm text-slate-600">${esc(item.email)}</p>

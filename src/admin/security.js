@@ -14,7 +14,8 @@ const publicDirectives = {
   // so inline styles have to be allowed.
   styleSrc: ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
   fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-  imgSrc: ["'self'", 'data:'],
+  // Pictures uploaded on Vercel are served from Vercel Blob.
+  imgSrc: ["'self'", 'data:', 'https://*.public.blob.vercel-storage.com'],
   // Ionicons fetches its SVG icons from our own server at runtime.
   connectSrc: ["'self'"],
   upgradeInsecureRequests: null,

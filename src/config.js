@@ -21,7 +21,10 @@ export function loadConfig(env = process.env) {
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('PORT must be a port number');
 
-  const baseUrl = required('BASE_URL');
+  // BASE_URL is the public address used in email links and the Origin check. On a Vercel Preview
+  // it may be left unset: that deployment's own address is used (Production must set it).
+  const previewUrl = env.VERCEL_ENV === 'preview' && env.VERCEL_URL ? `https://${env.VERCEL_URL.trim()}` : '';
+  const baseUrl = env.BASE_URL?.trim() || previewUrl || required('BASE_URL');
   if (baseUrl && !isHttpUrl(baseUrl)) problems.push('BASE_URL must be an http(s) URL');
 
   const tokenSecret = required('TOKEN_SECRET');
@@ -34,7 +37,7 @@ export function loadConfig(env = process.env) {
   if (jwtSecret && jwtSecret === tokenSecret) problems.push('JWT_SECRET must be different from TOKEN_SECRET');
 
   // How many reverse proxies sit in front of the server (0 = none); needed for the real client IP in the rate limits.
-  const trustProxyRaw = env.TRUST_PROXY?.trim() || '0';
+  const trustProxyRaw = env.TRUST_PROXY?.trim() || (env.VERCEL ? '1' : '0'); // one proxy hop on Vercel
   if (!/^\d$/.test(trustProxyRaw)) problems.push('TRUST_PROXY must be a number of proxy hops from 0 to 9');
   const trustProxy = Number(trustProxyRaw);
 
@@ -59,6 +62,8 @@ export function loadConfig(env = process.env) {
     tokenSecret,
     jwtSecret,
     trustProxy,
+    // Vercel Blob token: set on Vercel (uploads go to Blob); empty locally (uploads go to public/).
+    blobToken: env.BLOB_READ_WRITE_TOKEN?.trim() || '',
     databaseUrl,
     brevo: { apiKey, listId, senderEmail, senderName },
   };

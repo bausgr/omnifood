@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isSafeImagePath } from '../lib/blocks.js';
+import { blobImagePath } from '../lib/image-url.js';
 
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp|svg|gif)$/i;
 
@@ -12,6 +13,9 @@ export function createImageChecker({ publicDir }) {
 
   // `folders`: optional list of allowed folder prefixes such as ['img/logos/'].
   function isValid(value, folders) {
+    // A picture uploaded to Vercel Blob: a full URL, checked by its shape and folder (no file to look at).
+    const blobPath = blobImagePath(value);
+    if (blobPath) return IMAGE_EXTENSION.test(blobPath) && (!folders || folders.some((folder) => blobPath.startsWith(folder)));
     if (typeof value !== 'string' || !isSafeImagePath(value)) return false;
     if (!value.startsWith('img/') || !IMAGE_EXTENSION.test(value)) return false;
     if (folders && !folders.some((folder) => value.startsWith(folder))) return false;

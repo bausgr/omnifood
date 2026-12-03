@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { blockHasData, renderBlocks } from '../src/lib/blocks.js';
 import { contentFromSeed } from './helpers.js';
 
-const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../src/page/index.html', import.meta.url), 'utf8');
 const BLOCKS = ['features', 'steps', 'diets', 'meals', 'testimonials', 'gallery', 'plans', 'plan-features'];
 
 // Same markup, ignoring whitespace, comments, alt texts (they change on purpose),
