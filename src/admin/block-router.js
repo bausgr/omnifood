@@ -6,9 +6,10 @@ import { requireAdmin } from './middleware.js';
 const idOf = (value) => (/^\d{1,9}$/.test(value) ? Number(value) : null);
 
 // `store` contract: list(), create(data), update(id, data) -> item | null, remove(id) -> boolean,
-// reorder(ids). A store may throw an error with `code: 'IN_USE'`; that becomes a 409.
+// reorder(ids). A block that cannot be reordered or deleted (customers) passes `reorderable: false` /
+// `deletable: false`: those routes then do not exist. A store may throw an error with `code: 'IN_USE'`; that becomes a 409.
 // `validate(body, { partial, images })` -> { data } | { fields }.
-export function createBlockRouter({ store, validate, content, images }) {
+export function createBlockRouter({ store, validate, content, images, reorderable = true, deletable = true }) {
   const router = express.Router();
 
   // Everything but GET needs the ADMIN role (defence in depth: only ADMIN can sign in).
@@ -47,7 +48,7 @@ export function createBlockRouter({ store, validate, content, images }) {
     return res.status(201).json({ item });
   });
 
-  router.put('/order', async (req, res) => {
+  if (reorderable) router.put('/order', async (req, res) => {
     const ids = req.body?.ids;
     const current = (await store.list()).map((item) => item.id);
     const valid =
@@ -88,7 +89,7 @@ export function createBlockRouter({ store, validate, content, images }) {
     return res.json({ item });
   });
 
-  router.delete('/:id', async (req, res) => {
+  if (deletable) router.delete('/:id', async (req, res) => {
     const id = idOf(req.params.id);
     if (id === null) return res.status(404).json({ error: 'Not found' });
     let removed = null;

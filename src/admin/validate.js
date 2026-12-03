@@ -39,20 +39,13 @@ export function decimal(value, { field, name, min, max, places }) {
   return { value: asText };
 }
 
-export function iconName(value, { field, name }) {
-  const shown = label(field, name);
-  if (typeof value !== 'string' || !/^[a-z0-9-]{1,60}$/.test(value)) {
-    return { error: `${shown} must be an icon name like leaf-outline.` };
-  }
-  return { value };
-}
-
-export function imagePath(value, { field, name, images, required = true }) {
+// `folders`: the folder prefixes this field may use, for example ['img/logos/'].
+export function imagePath(value, { field, name, images, folders, required = true }) {
   const shown = label(field, name);
   if (value === undefined || value === null || value === '') {
     return required ? { error: `${shown} is required.` } : { value: null };
   }
-  if (!images.isValid(value)) return { error: `${shown} must be an existing image from the picture list.` };
+  if (!images.isValid(value, folders)) return { error: `${shown} must be a picture uploaded for this section.` };
   return { value };
 }
 

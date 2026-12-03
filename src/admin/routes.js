@@ -7,6 +7,7 @@ import { blocks } from './blocks/index.js';
 import { createBlockRouter } from './block-router.js';
 import { createImageChecker } from './images.js';
 import { requireAdmin, requireAuth } from './middleware.js';
+import { createUploadRouter } from './uploads.js';
 import { createUsersRouter } from './users-routes.js';
 import { createLimiter, csrfProtection, issueCsrfCookie } from './security.js';
 
@@ -36,15 +37,14 @@ export function createAdminRouter({ auth, store, staff, content, config, publicD
     res.json({ counts: await store.counts() });
   });
 
-  router.get('/images', signedIn, (req, res) => {
-    res.json({ images: images.list() });
-  });
+  // The upload box of the forms: one picture into the folder of its own section.
+  router.use('/uploads', createUploadRouter({ publicDir, signedIn }));
 
   // Administrator accounts: every method, reading included, is for ADMIN only.
-  router.use('/users', signedIn, requireAdmin, createUsersRouter({ staff }));
+  router.use('/users', signedIn, requireAdmin, createUsersRouter({ staff, images }));
 
   for (const block of blocks) {
-    router.use(`/${block.path}`, signedIn, createBlockRouter({ store: store[block.storeKey], validate: block.validate, content, images }));
+    router.use(`/${block.path}`, signedIn, createBlockRouter({ store: store[block.storeKey], validate: block.validate, content, images, ...block.options }));
   }
 
   return router;

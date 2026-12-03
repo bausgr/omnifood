@@ -1,25 +1,31 @@
-// Testimonials. Each one belongs to a customer, which is a row of the `users` table: the editor
-// changes the testimonial and only the customer's name and photo. It never touches a user's email,
-// sign-up answer, confirmation, role or password, and never deletes a real sign-up.
-import crypto from 'node:crypto';
+// Testimonials. Each one points at a customer, which is a row of the `users` table (role CUSTOMER)
+// chosen in the editor. The editor only reads the customer's name and photo: those are edited in
+// the Customers section, never here, and a testimonial never creates, changes or deletes a user.
 import { createOrderedStore } from './ordered-store.js';
 
 const withCustomer = { customer: true };
-// Customers created for a testimonial get an address that cannot belong to a real sign-up.
-const PLACEHOLDER_DOMAIN = '@example.invalid';
 
 function toItem(row) {
   return {
     id: row.id,
     description: row.description,
     isShown: row.isShown,
+    customerId: row.customerId,
     customerName: row.customer.name,
     avatarUrl: row.customer.avatarUrl,
     sortOrder: row.sortOrder,
   };
 }
 
+// Only a customer (role CUSTOMER) can be shown in a testimonial; staff accounts cannot.
+const BAD_CUSTOMER = Object.assign(new Error('Not a customer.'), { code: 'INVALID', fields: { customerId: 'Choose one of the customers.' } });
+
 export function createTestimonialStore(prisma) {
+  const requireCustomer = async (tx, customerId) => {
+    const customer = await tx.user.findFirst({ where: { id: customerId, role: 'CUSTOMER' }, select: { id: true } });
+    if (!customer) throw BAD_CUSTOMER;
+  };
+
   return {
     ...createOrderedStore(prisma, 'testimonial'), // reorder
 
@@ -29,14 +35,12 @@ export function createTestimonialStore(prisma) {
       return rows.map(toItem);
     },
 
-    create({ description, isShown, customerName, avatarUrl }) {
+    create({ description, isShown, customerId }) {
       return prisma.$transaction(async (tx) => {
-        const customer = await tx.user.create({
-          data: { name: customerName, email: `testimonial-${crypto.randomBytes(8).toString('hex')}${PLACEHOLDER_DOMAIN}`, avatarUrl },
-        });
+        await requireCustomer(tx, customerId);
         const { _max } = await tx.testimonial.aggregate({ _max: { sortOrder: true } });
         const row = await tx.testimonial.create({
-          data: { customerId: customer.id, description, isShown, sortOrder: (_max.sortOrder ?? 0) + 1 },
+          data: { customerId, description, isShown, sortOrder: (_max.sortOrder ?? 0) + 1 },
           include: withCustomer,
         });
         return toItem(row);
@@ -44,37 +48,22 @@ export function createTestimonialStore(prisma) {
     },
 
     // null = no such testimonial.
-    update(id, { customerName, avatarUrl, ...own }) {
+    update(id, data) {
       return prisma.$transaction(async (tx) => {
-        const current = await tx.testimonial.findUnique({ where: { id }, include: withCustomer });
+        const current = await tx.testimonial.findUnique({ where: { id } });
         if (!current) return null;
-        if (Object.keys(own).length) await tx.testimonial.update({ where: { id }, data: own });
-        const customer = {};
-        if (customerName !== undefined) customer.name = customerName;
-        if (avatarUrl !== undefined) customer.avatarUrl = avatarUrl;
-        // Only a CUSTOMER row: a testimonial pointing at a staff account must not rename it.
-        if (Object.keys(customer).length) {
-          const { count } = await tx.user.updateMany({ where: { id: current.customerId, role: 'CUSTOMER' }, data: customer });
-          // Rolls the whole edit back: better an error than a "Saved." that changed nothing.
-          if (count === 0) throw Object.assign(new Error('Not a customer row.'), { code: 'INVALID', fields: { customerName: 'This customer is a staff account and cannot be renamed here.' } });
-        }
-        return toItem(await tx.testimonial.findUnique({ where: { id }, include: withCustomer }));
+        if (data.customerId !== undefined) await requireCustomer(tx, data.customerId);
+        const row = await tx.testimonial.update({ where: { id }, data, include: withCustomer });
+        return toItem(row);
       });
     },
 
-    // true when deleted, false when it did not exist.
+    // true when deleted, false when it did not exist. The customer stays.
     remove(id) {
       return prisma.$transaction(async (tx) => {
         const current = await tx.testimonial.findUnique({ where: { id } });
         if (!current) return false;
         await tx.testimonial.delete({ where: { id } });
-        const stillUsed = await tx.testimonial.count({ where: { customerId: current.customerId } });
-        if (stillUsed === 0) {
-          // Only a row this editor created: placeholder address, no password, no sign-up data.
-          await tx.user.deleteMany({
-            where: { id: current.customerId, email: { endsWith: PLACEHOLDER_DOMAIN }, passwordHash: null, heardFrom: null, confirmedAt: null },
-          });
-        }
         return true;
       });
     },

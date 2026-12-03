@@ -3,7 +3,6 @@ import {
   text,
   wholeNumber,
   decimal,
-  iconName,
   imagePath,
   fieldErrors,
   valuesOf,
@@ -73,18 +72,6 @@ describe('decimal', () => {
     expect(decimal('12.50', price)).toEqual({ value: '12.50' });
     for (const bad of ['1e3', '-5', '9.999', '10000', '', 'abc']) {
       expect(decimal(bad, price)).toHaveProperty('error');
-    }
-  });
-});
-
-describe('iconName', () => {
-  it('accepts lowercase ionicon names', () => {
-    expect(iconName('leaf-outline', { field: 'icon' })).toEqual({ value: 'leaf-outline' });
-  });
-
-  it('refuses spaces, capitals, slashes, quotes and blanks', () => {
-    for (const bad of ['Flame Outline', 'Flame', 'a/b', '"x"', '', undefined, 'x'.repeat(61)]) {
-      expect(iconName(bad, { field: 'icon' })).toHaveProperty('error');
     }
   });
 });

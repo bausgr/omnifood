@@ -62,6 +62,6 @@ export function contentFromSeed() {
     })),
     gallery: seed.galleryImages.map(({ imageUrl }) => ({ imageUrl })),
     plans: seed.pricing.map(({ title, price, subtitle, attributes }) => ({ title, price, subtitle, attributes: [...attributes] })),
-    planFeatures: seed.pricingFeatures.map(({ icon, title, description }) => ({ icon, title, description })),
+    planFeatures: seed.pricingFeatures.map(({ title, description }) => ({ title, description })),
   };
 }

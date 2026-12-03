@@ -5,6 +5,7 @@
 import { API, apiFetch, requireSession } from './auth.js';
 import { renderShell } from './layout.js';
 import { confirmDialog, esc, readError, showFieldErrors, toast } from './ui.js';
+import { ACCEPTED_PICTURES, pictureProblem, uploadPicture } from './upload.js';
 
 const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700';
 const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -16,7 +17,7 @@ export const thumb = (path) =>
   path ? `<img src="/${esc(path)}" alt="" class="h-12 w-16 shrink-0 rounded border border-slate-200 bg-slate-50 object-contain" />` : '';
 
 // Field types: how each one is drawn in the form, read from it and filled into it.
-// `ctx.images` is the picture list for the image picker.
+// `ctx.options` holds the choices of 'checkboxes' and 'select' fields.
 const FIELD_TYPES = {
   text: {
     draw: (f, id) => `<input id="${id}" name="${f.name}" type="text" autocomplete="off" class="${INPUT}" ${describedBy(f)} ${f.maxLength ? `maxlength="${f.maxLength}"` : ''} />`,
@@ -65,18 +66,31 @@ const FIELD_TYPES = {
       for (const line of value?.length ? value : ['']) addLine(box, f, line);
     },
   },
-  image: {
+  // One of a section's pictures. The file is uploaded when the form is saved (see uploadPending), into
+  // the folder of field.section. Stored value: the picture's path, or '' when there is none.
+  upload: {
+    draw: (f, id) => `<input id="${id}" name="${f.name}" type="file" accept="${ACCEPTED_PICTURES}" class="${INPUT} file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm file:font-medium file:text-slate-700" ${describedBy(f)} />
+      <div class="mt-2 flex items-center gap-3">
+        <img data-preview-for="${f.name}" src="" alt="Preview" class="hidden h-24 max-w-full rounded border border-slate-200 bg-slate-50 object-contain" />
+        ${f.required === false ? `<button type="button" data-upload-clear="${f.name}" class="${BUTTON} hidden">Remove picture</button>` : ''}
+      </div>`,
+    read: (form, f) => uploadState(form, f.name).path,
+    write: (form, f, value) => {
+      setUpload(form, f.name, { path: value ?? '', file: null });
+      form.elements[f.name].value = '';
+    },
+  },
+  // A drop-down of the items of another block (ctx.options[name] = [{ id, ... }]); the value is the id.
+  select: {
     draw: (f, id, ctx) => `<select id="${id}" name="${f.name}" class="${INPUT}" ${describedBy(f)}>
-        ${f.required === false ? '<option value="">No picture</option>' : ''}
-        ${ctx.images.map((path) => `<option value="${esc(path)}">${esc(path.replace(/^img\//, ''))}</option>`).join('')}
-      </select>
-      <img data-preview-for="${f.name}" src="" alt="Preview" class="mt-2 hidden h-24 max-w-full rounded border border-slate-200 bg-slate-50 object-contain" />`,
-    read: (form, f) => form.elements[f.name].value,
+        <option value="">${esc(f.placeholder ?? 'Choose…')}</option>
+        ${(ctx.options[f.name] ?? []).map((option) => `<option value="${option.id}">${esc(f.optionLabel(option))}</option>`).join('')}
+      </select>`,
+    read: (form, f) => (form.elements[f.name].value === '' ? '' : Number(form.elements[f.name].value)),
     write: (form, f, value) => {
       const select = form.elements[f.name];
-      select.value = value ?? '';
-      if (select.value !== (value ?? '')) select.selectedIndex = f.required === false ? 0 : -1;
-      showPreview(form, f.name);
+      select.value = value == null ? '' : String(value);
+      if (select.value !== (value == null ? '' : String(value))) select.value = '';
     },
   },
 };
@@ -101,16 +115,29 @@ function renumberLines(box, field) {
   box.querySelectorAll('input').forEach((input, index) => input.setAttribute('aria-label', `${field.label}, line ${index + 1}`));
 }
 
-function showPreview(form, name) {
+// The state of one upload field: the stored path and, when a new file was chosen, the file itself.
+function uploadState(form, name) {
+  form.uploads ??= {};
+  return (form.uploads[name] ??= { path: '', file: null, previewUrl: null });
+}
+
+function setUpload(form, name, { path, file }) {
+  const state = uploadState(form, name);
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.path = path;
+  state.file = file;
+  state.previewUrl = file ? URL.createObjectURL(file) : null;
   const preview = form.querySelector(`[data-preview-for="${name}"]`);
-  const value = form.elements[name].value;
-  if (!preview) return;
-  preview.classList.toggle('hidden', !value);
-  if (value) preview.src = `/${value}`;
+  const shown = state.previewUrl ?? (path ? `/${path}` : '');
+  if (preview) {
+    preview.classList.toggle('hidden', !shown);
+    preview.src = shown;
+  }
+  form.querySelector(`[data-upload-clear="${name}"]`)?.classList.toggle('hidden', !shown);
 }
 
 export async function initEditor(config) {
-  const { endpoint, title, description, itemLabel, fields, renderRow } = config;
+  const { endpoint, title, description, itemLabel, fields, renderRow, reorderable = true, deletable = true, emptyNote: emptyText } = config;
   const url = `${API}/${endpoint}`;
   renderShell();
   await requireSession();
@@ -128,7 +155,7 @@ export async function initEditor(config) {
     </div>
     <p id="loadError" class="mb-4 hidden rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert"></p>
     <p id="emptyNote" class="hidden rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-600">
-      Nothing here yet. While this list is empty the public page shows its built-in default list again.
+      ${esc(emptyText ?? 'Nothing here yet. While this list is empty the public page shows its built-in default list again.')}
     </p>
     <ul id="items" class="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white"></ul>`;
 
@@ -138,7 +165,6 @@ export async function initEditor(config) {
   let items = [];
   let editingId = null;
   let initial = {}; // the form's values when it opened: an edit sends only what changed
-  let images = [];
   const options = {}; // for 'checkboxes' fields: field name -> the items of the block it points at
 
   // ---- dialog ----
@@ -148,7 +174,7 @@ export async function initEditor(config) {
   document.body.append(dialog);
 
   function drawForm() {
-    const ctx = { images, options };
+    const ctx = { options };
     dialog.innerHTML = `
       <form id="editForm" novalidate class="p-6">
         <h2 id="editTitle" class="text-lg font-semibold text-slate-900"></h2>
@@ -196,8 +222,27 @@ export async function initEditor(config) {
         (next?.querySelector('input') ?? form.querySelector(`[data-lines-add="${f.name}"]`)).focus();
       }
     });
-    for (const f of fields.filter((field) => field.type === 'image')) {
-      form.elements[f.name].addEventListener('change', () => showPreview(form, f.name));
+    for (const f of fields.filter((field) => field.type === 'upload')) {
+      form.elements[f.name].addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        showFieldErrors(form, {});
+        if (!file) {
+          setUpload(form, f.name, { path: uploadState(form, f.name).path, file: null }); // the browser's file dialog was cancelled
+          return;
+        }
+        const problem = pictureProblem(file);
+        if (problem) {
+          event.target.value = '';
+          showFieldErrors(form, { [f.name]: problem });
+          return;
+        }
+        setUpload(form, f.name, { path: uploadState(form, f.name).path, file });
+      });
+      form.querySelector(`[data-upload-clear="${f.name}"]`)?.addEventListener('click', () => {
+        setUpload(form, f.name, { path: '', file: null });
+        form.elements[f.name].value = '';
+        form.elements[f.name].focus();
+      });
     }
     return form;
   }
@@ -211,21 +256,48 @@ export async function initEditor(config) {
     dialog.showModal();
   }
 
+  // Sends the chosen picture of every upload field to the server, which answers with the path to store.
+  // false = one failed (its message is shown under the field and nothing is saved).
+  async function uploadPending(form) {
+    for (const f of fields.filter((field) => field.type === 'upload')) {
+      const state = uploadState(form, f.name);
+      if (!state.file) continue;
+      const result = await uploadPicture(f.section, state.file);
+      if (result.error) {
+        showFieldErrors(form, { [f.name]: result.error });
+        form.querySelector('#saveBtn').disabled = false;
+        return false;
+      }
+      state.path = result.path; // the file is stored now; saving again never uploads twice
+      state.file = null;
+    }
+    return true;
+  }
+
   async function save(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    const saveBtn = form.querySelector('#saveBtn');
+    const formError = form.querySelector('#formError');
+    formError.classList.add('hidden');
+    saveBtn.disabled = true;
+    try {
+      if (!(await uploadPending(form))) return;
+    } catch {
+      formError.textContent = 'Could not reach the server. Please try again.';
+      formError.classList.remove('hidden');
+      saveBtn.disabled = false;
+      return;
+    }
     const all = Object.fromEntries(fields.map((f) => [f.name, FIELD_TYPES[f.type].read(form, f)]));
     // An edit sends only the fields that changed, so a field that could not load (a failed diet or
     // picture list) is never overwritten with an empty value.
     const body = editingId ? Object.fromEntries(Object.entries(all).filter(([name, value]) => JSON.stringify(value) !== initial[name])) : all;
     if (editingId && !Object.keys(body).length) {
+      saveBtn.disabled = false;
       dialog.close();
       return;
     }
-    const saveBtn = form.querySelector('#saveBtn');
-    const formError = form.querySelector('#formError');
-    formError.classList.add('hidden');
-    saveBtn.disabled = true;
     try {
       const res = await apiFetch(editingId ? `${url}/${editingId}` : url, {
         method: editingId ? 'PATCH' : 'POST',
@@ -264,9 +336,9 @@ export async function initEditor(config) {
         return `<li class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap" data-row="${item.id}">
           <div class="min-w-0 flex-1">${renderRow(item, { thumb })}</div>
           <div class="flex shrink-0 items-center gap-1.5">
-            ${move('up', 'up', index === 0)}${move('down', 'down', index === items.length - 1)}
+            ${reorderable ? `${move('up', 'up', index === 0)}${move('down', 'down', index === items.length - 1)}` : ''}
             <button type="button" data-edit="${item.id}" class="${BUTTON}">Edit<span class="sr-only"> ${name}</span></button>
-            <button type="button" data-delete="${item.id}" class="${BUTTON} text-rose-700">Delete<span class="sr-only"> ${name}</span></button>
+            ${deletable ? `<button type="button" data-delete="${item.id}" class="${BUTTON} text-rose-700">Delete<span class="sr-only"> ${name}</span></button>` : ''}
           </div>
         </li>`;
       })
@@ -334,16 +406,7 @@ export async function initEditor(config) {
     else if (button.dataset.move) move(Number(button.dataset.id), button.dataset.move);
   });
 
-  // The picture list is only needed by the image fields.
-  if (fields.some((f) => f.type === 'image')) {
-    try {
-      const res = await apiFetch(`${API}/images`);
-      if (res.ok) images = (await res.json()).images;
-    } catch {
-      /* the form then offers no pictures; the error shows when saving */
-    }
-  }
-  for (const f of fields.filter((field) => field.type === 'checkboxes')) {
+  for (const f of fields.filter((field) => field.type === 'checkboxes' || field.type === 'select')) {
     try {
       const res = await apiFetch(`${API}/${f.optionsFrom}`);
       if (res.ok) options[f.name] = (await res.json()).items;

@@ -48,7 +48,7 @@ describe('access tokens', () => {
   });
 
   it('rejects a token whose payload was changed', () => {
-    const [header, payload, signature] = signAccessToken({ id: 1, role: 'VIEWER' }, secret).split('.');
+    const [header, payload, signature] = signAccessToken({ id: 1, role: 'ADMIN' }, secret).split('.');
     const edited = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(payload, 'base64url')), sub: '2' })).toString('base64url');
     expect(verifyAccessToken(`${header}.${edited}.${signature}`, secret)).toBeNull();
   });

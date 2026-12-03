@@ -40,7 +40,7 @@ function fakePrisma(overrides = {}) {
       { title: 'Starter', price: { toString: () => '399' }, subtitle: 'per month', attributes: ['1 meal per day', ''] },
       { title: 'Odd', price: { toString: () => '5' }, subtitle: null, attributes: { not: 'an array' } },
     ],
-    pricingFeature: [{ icon: 'leaf-outline', title: 'No waste', description: 'Containers' }],
+    pricingFeature: [{ title: 'No waste', description: 'Containers' }],
     ...overrides,
   };
   const prisma = {};
@@ -72,7 +72,7 @@ describe('createContentSource', () => {
     expect(content.gallery).toEqual([{ imageUrl: 'img/gallery/gallery-1.jpg' }]);
     expect(content.plans[0]).toEqual({ title: 'Starter', price: '399', subtitle: 'per month', attributes: ['1 meal per day', ''] });
     expect(content.plans[1].attributes).toEqual([]);
-    expect(content.planFeatures).toEqual([{ icon: 'leaf-outline', title: 'No waste', description: 'Containers' }]);
+    expect(content.planFeatures).toEqual([{ title: 'No waste', description: 'Containers' }]);
   });
 
   it('orders everything by sortOrder and only asks for shown testimonials', async () => {

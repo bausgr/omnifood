@@ -6,7 +6,6 @@ import { TEST_PASSWORD, adminApp, adminClient, prismaError } from './admin-helpe
 const rows = () => [
   { id: 1, name: 'Ada Admin', email: 'admin@example.com', role: 'ADMIN', isActive: true, createdAt: new Date('2026-01-01') },
   { id: 5, name: 'Bo Second', email: 'bo@example.com', role: 'ADMIN', isActive: true, createdAt: new Date('2026-02-01') },
-  { id: 8, name: 'Old Demo', email: 'demo@example.com', role: 'VIEWER', isActive: true, createdAt: new Date('2026-03-01') },
 ];
 
 // In-memory stand-in for createStaffStore(prisma).
@@ -72,7 +71,7 @@ describe('/api/admin/users', () => {
     const { client } = await setup();
     const res = await client.get('/api/admin/users');
     expect(res.status).toBe(200);
-    expect(res.body.items.map((item) => item.email)).toEqual(['admin@example.com', 'bo@example.com', 'demo@example.com']);
+    expect(res.body.items.map((item) => item.email)).toEqual(['admin@example.com', 'bo@example.com']);
     for (const item of res.body.items) expect(Object.keys(item).sort()).toEqual(['createdAt', 'email', 'id', 'isActive', 'name', 'role']);
   });
 
@@ -103,6 +102,17 @@ describe('/api/admin/users', () => {
     expect(res.status).toBe(400);
     expect(res.body.fields[field]).toBeTruthy();
     expect(staff.create).not.toHaveBeenCalled();
+  });
+
+  it('stores an optional photo from the user folders, and refuses one from another section', async () => {
+    const { client, staff } = await setup();
+    expect((await client.post('/api/admin/users', { ...VALID, avatarUrl: 'img/customers/ben.jpg' })).status).toBe(201);
+    expect(staff.create.mock.calls[0][0].avatarUrl).toBe('img/customers/ben.jpg');
+    const bad = await client.post('/api/admin/users', { ...VALID, email: 'dd@example.com', avatarUrl: 'img/logos/forbes.png' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.fields.avatarUrl).toBeTruthy();
+    expect((await client.patch('/api/admin/users/5', { avatarUrl: '' })).status).toBe(200);
+    expect(staff.update.mock.calls.at(-1)).toEqual([5, { avatarUrl: null }]);
   });
 
   it('ignores a role sent by the form: every account created here is an ADMIN', async () => {
@@ -163,10 +173,9 @@ describe('/api/admin/users', () => {
     expect(staff.items.find((row) => row.id === 5).isActive).toBe(true);
   });
 
-  it('deletes another account, and a leftover VIEWER row can be deleted too', async () => {
+  it('deletes another account', async () => {
     const { client, staff } = await setup();
     expect((await client.delete('/api/admin/users/5')).status).toBe(204);
-    expect((await client.delete('/api/admin/users/8')).status).toBe(204);
     expect(staff.items.map((row) => row.id)).toEqual([1]);
     expect((await client.delete('/api/admin/users/5')).status).toBe(404);
   });
@@ -200,11 +209,11 @@ describe('/api/admin/users', () => {
       const { client } = await setup();
       await client.post('/api/admin/users', VALID);
       await client.patch('/api/admin/users/5', { password: 'another-long-pass-9', name: 'Zed', currentPassword: TEST_PASSWORD });
-      await client.delete('/api/admin/users/8');
+      await client.delete('/api/admin/users/5');
       const lines = log.mock.calls.map(([line]) => JSON.parse(line));
       expect(lines.map((line) => line.audit)).toEqual(['user.create', 'user.update', 'user.delete']);
       expect(lines[1]).toMatchObject({ actor: 1, target: 5, fields: ['name', 'password'] });
-      expect(lines[2]).toMatchObject({ actor: 1, target: 8 });
+      expect(lines[2]).toMatchObject({ actor: 1, target: 5 });
       const all = log.mock.calls.map(([line]) => line).join('');
       expect(all).not.toContain('another-long-pass-9');
       expect(all).not.toContain(TEST_PASSWORD);
@@ -241,11 +250,11 @@ describe('createStaffStore', () => {
     return prisma;
   }
 
-  it('lists only ADMIN and leftover VIEWER rows, selecting no password hash', async () => {
+  it('lists only ADMIN rows, selecting no password hash', async () => {
     const prisma = fakePrisma();
     await createStaffStore(prisma).list();
     const query = prisma.user.findMany.mock.calls[0][0];
-    expect(query.where).toEqual({ role: { in: ['ADMIN', 'VIEWER'] } });
+    expect(query.where).toEqual({ role: { in: ['ADMIN'] } });
     expect(query.select.passwordHash).toBeUndefined();
     expect(query.select).toMatchObject({ id: true, name: true, email: true, role: true, isActive: true, createdAt: true });
   });
@@ -253,7 +262,7 @@ describe('createStaffStore', () => {
   it('creates the row as an active ADMIN', async () => {
     const prisma = fakePrisma();
     await createStaffStore(prisma).create({ name: 'Cy', email: 'cy@example.com', passwordHash: 'h' });
-    expect(prisma.user.create.mock.calls[0][0].data).toEqual({ name: 'Cy', email: 'cy@example.com', passwordHash: 'h', role: 'ADMIN', isActive: true });
+    expect(prisma.user.create.mock.calls[0][0].data).toEqual({ name: 'Cy', email: 'cy@example.com', passwordHash: 'h', avatarUrl: null, role: 'ADMIN', isActive: true });
   });
 
   it('signs the person out everywhere after a new password or a deactivation, but not after a rename', async () => {
@@ -275,7 +284,7 @@ describe('createStaffStore', () => {
     expect(await store.remove(9)).toBe(false);
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.user.delete).not.toHaveBeenCalled();
-    expect(prisma.user.findFirst.mock.calls[0][0].where).toMatchObject({ id: 9, role: { in: ['ADMIN', 'VIEWER'] } });
+    expect(prisma.user.findFirst.mock.calls[0][0].where).toMatchObject({ id: 9, role: { in: ['ADMIN'] } });
   });
 
   it('locks the active administrator rows before counting, so two admins cannot remove each other at once', async () => {

@@ -1,16 +1,25 @@
-// Testimonials with the customer's name and photo.
+// Testimonials: a quote and the customer who said it. The customer's name and photo come from the
+// Customers section.
 import { initEditor } from '../editor.js';
 import { esc } from '../ui.js';
 
 initEditor({
   endpoint: 'testimonials',
   title: 'Testimonials',
-  description: 'Customer quotes in the testimonials section. A hidden quote stays here but is not shown on the page. If every quote is hidden, the page shows its built-in testimonials again.',
+  description:
+    'Customer quotes in the testimonials section. Pick the customer who said it: their name and photo are edited under Customers. A hidden quote stays here but is not shown on the page. If every quote is hidden, the page shows its built-in testimonials again.',
   itemLabel: 'testimonial',
   fields: [
     { name: 'description', label: 'Quote', type: 'textarea', maxLength: 600 },
-    { name: 'customerName', label: 'Customer name', type: 'text', maxLength: 80 },
-    { name: 'avatarUrl', label: 'Customer photo', type: 'image', required: false },
+    {
+      name: 'customerId',
+      label: 'Customer',
+      type: 'select',
+      optionsFrom: 'customers',
+      optionLabel: (customer) => `${customer.name} (${customer.email.endsWith('@example.invalid') ? 'added in the admin' : customer.email})`,
+      placeholder: 'Choose a customer…',
+      help: 'The name and photo of this person appear on the page next to the quote.',
+    },
     { name: 'isShown', label: 'Show on the page', type: 'checkbox', default: true },
   ],
   renderRow: (item, { thumb }) =>

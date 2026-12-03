@@ -141,28 +141,24 @@ export const pricing = [
   },
 ];
 
-// "Both plans include the following" (icon = Ionicons name)
+// "Both plans include the following". The page picks the icons by position (PLAN_FEATURE_ICONS in src/lib/blocks.js).
 export const pricingFeatures = [
   {
-    icon: 'infinite-outline',
     title: 'Never cook again!',
     description: 'Our subscriptions cover 365 days per year, even including major holidays.',
     sortOrder: 1,
   },
   {
-    icon: 'nutrition-outline',
     title: 'Local and organic',
     description: 'Our cooks only use local, fresh, and organic products to prepare your meals.',
     sortOrder: 2,
   },
   {
-    icon: 'leaf-outline',
     title: 'No waste',
     description: 'All our partners only use reusable containers to package all your meals.',
     sortOrder: 3,
   },
   {
-    icon: 'pause-outline',
     title: 'Pause anytime',
     description: 'Going on vacation? Just pause your subscription, and we refund unused days.',
     sortOrder: 4,

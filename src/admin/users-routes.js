@@ -2,9 +2,10 @@
 // requireAdmin in routes.js. The password is hashed here; the store never sees a plain password and
 // nothing returned contains a hash.
 import express from 'express';
+import { AVATAR_FOLDERS } from './image-folders.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { validatePassword } from './staff-user.js';
-import { createValidator, flag, text } from './validate.js';
+import { createValidator, flag, imagePath, text } from './validate.js';
 
 const idOf = (value) => (/^\d{1,9}$/.test(value) ? Number(value) : null);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,6 +26,8 @@ const checks = {
   name: (value) => text(value, { field: 'name', name: 'Name', max: 80 }),
   email,
   password,
+  // The optional photo, uploaded in the form first (see uploads.js).
+  avatarUrl: (value, { images }) => imagePath(value, { field: 'avatarUrl', name: 'Photo', images, folders: AVATAR_FOLDERS, required: false }),
 };
 const validateCreate = createValidator(checks);
 const validateEdit = createValidator({ ...checks, isActive: (value) => flag(value, { field: 'isActive', name: 'Active' }) });
@@ -34,7 +37,7 @@ const TAKEN = { error: 'Check the highlighted fields.', fields: { email: 'This e
 // One line per change: who did what to whom, and which fields (names only, never values).
 const audit = (action, actor, target, fields) => console.info(JSON.stringify({ audit: action, actor, target, ...(fields ? { fields } : {}), at: new Date().toISOString() }));
 
-export function createUsersRouter({ staff }) {
+export function createUsersRouter({ staff, images }) {
   const router = express.Router();
 
   // Turns the errors the store can raise into answers; returns undefined once it has answered.
@@ -47,7 +50,7 @@ export function createUsersRouter({ staff }) {
         return void res.status(409).json({ error: 'This is the last active administrator, so it cannot be removed or deactivated.' });
       }
       if (error?.code === 'P2003') {
-        return void res.status(409).json({ error: 'This account is used by a testimonial and cannot be deleted. Set it inactive instead.' });
+        return void res.status(409).json({ error: 'This account is still in use and cannot be deleted. Set it inactive instead.' });
       }
       throw error;
     }
@@ -69,7 +72,7 @@ export function createUsersRouter({ staff }) {
   });
 
   router.post('/', async (req, res) => {
-    const result = validateCreate(req.body ?? {});
+    const result = validateCreate(req.body ?? {}, { images });
     if (result.fields) return res.status(400).json({ error: 'Check the highlighted fields.', fields: result.fields });
     const { password: plain, ...rest } = result.data;
     const item = await guarded(res, async () => staff.create({ ...rest, passwordHash: await hashPassword(plain) }));
@@ -81,7 +84,7 @@ export function createUsersRouter({ staff }) {
   router.patch('/:id', async (req, res) => {
     const id = idOf(req.params.id);
     if (id === null) return res.status(404).json({ error: 'Not found' });
-    const result = validateEdit(req.body ?? {}, { partial: true });
+    const result = validateEdit(req.body ?? {}, { partial: true, images });
     if (result.fields) return res.status(400).json({ error: 'Check the highlighted fields.', fields: result.fields });
     const { password: plain, ...data } = result.data;
     const changed = Object.keys(result.data);

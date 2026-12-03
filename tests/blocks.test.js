@@ -133,10 +133,11 @@ describe('unsafe image paths and icon names', () => {
     expect(renderBlocks.gallery(content)).toContain('src="/img/gallery/gallery_1-final.v2.jpg"');
   });
 
-  it.each(['../../x', 'a b', '', 'Infinite', 'x"y', 'x/y', null, undefined])('refuses the icon name %j', (icon) => {
+  it('gives plan features fixed icons by position, and a neutral one after the fourth', () => {
     const content = contentFromSeed();
-    content.planFeatures[0].icon = icon;
-    expect(() => renderBlocks['plan-features'](content)).toThrow(/icon/i);
+    content.planFeatures.push({ title: 'Fifth', description: 'Extra' });
+    const names = [...renderBlocks['plan-features'](content).matchAll(/name="([^"]+)"/g)].map((m) => m[1]);
+    expect(names).toEqual(['infinite-outline', 'nutrition-outline', 'leaf-outline', 'pause-outline', 'checkmark-outline']);
   });
 });
 

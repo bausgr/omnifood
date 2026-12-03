@@ -104,16 +104,15 @@ describe('/api/admin/features: editing', () => {
   });
 });
 
-describe('/api/admin/images', () => {
-  it('lists the image files for the picker, to any signed-in user and to nobody else', async () => {
-    const { app } = setup();
-    const anonymous = await adminClient(app);
-    expect((await anonymous.get('/api/admin/images')).status).toBe(401);
-    const client = await signedIn(app, 'admin@example.com');
-    const res = await client.get('/api/admin/images');
-    expect(res.status).toBe(200);
-    expect(res.body.images).toContain('img/logos/forbes.png');
-    expect(res.body.images.every((image) => image.startsWith('img/'))).toBe(true);
+describe('logo pictures stay in their own folder', () => {
+  it('refuses a picture from another section, and the old picture-list endpoint is gone', async () => {
+    const { app, prisma } = setup();
+    const client = await signedIn(app);
+    const res = await client.post('/api/admin/features', { name: 'X', logoUrl: 'img/gallery/gallery-1.jpg' });
+    expect(res.status).toBe(400);
+    expect(res.body.fields.logoUrl).toBeTruthy();
+    expect(prisma.feature.create).not.toHaveBeenCalled();
+    expect((await client.get('/api/admin/images')).status).toBe(404);
   });
 });
 

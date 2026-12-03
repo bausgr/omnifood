@@ -1,4 +1,5 @@
 // All database access of the content editors. Takes a Prisma client so tests can pass a fake.
+import { createCustomerStore } from './customer-store.js';
 import { createOrderedStore } from './ordered-store.js';
 import { createPlanStore } from './plan-store.js';
 import { createRecipeStore } from './recipe-store.js';
@@ -17,6 +18,7 @@ export function createAdminStore(prisma) {
     gallery: createOrderedStore(prisma, 'testimonialImage'),
     plans: createPlanStore(prisma),
     planFeatures: createOrderedStore(prisma, 'pricingFeature'),
+    customers: createCustomerStore(prisma),
 
     // Item count of every block, under the keys the dashboard cards use.
     async counts() {

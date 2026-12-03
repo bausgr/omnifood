@@ -9,7 +9,7 @@ initEditor({
   itemLabel: 'recipe',
   fields: [
     { name: 'title', label: 'Title', type: 'text', maxLength: 80 },
-    { name: 'imageUrl', label: 'Photo', type: 'image' },
+    { name: 'imageUrl', label: 'Photo', type: 'upload', section: 'recipes' },
     { name: 'calories', label: 'Calories', type: 'number', help: 'A whole number, 0 to 5000.' },
     { name: 'nutriscore', label: 'NutriScore', type: 'number', help: 'A whole number, 0 to 100.' },
     { name: 'rating', label: 'Rating', type: 'number', help: 'From 0 to 5 with one decimal, for example 4.8.' },

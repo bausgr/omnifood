@@ -18,4 +18,5 @@ export const NAV = [
   ...BLOCKS,
   { section: 'Administration' },
   { page: 'users', href: 'users.html', icon: 'people-outline', label: 'Users' },
+  { page: 'customers', href: 'customers.html', icon: 'person-outline', label: 'Customers' },
 ];

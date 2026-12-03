@@ -1,8 +1,7 @@
-// Database access for the Users section: the administrator accounts (and any leftover rows of the
-// retired VIEWER role, so they can be removed). Website sign-ups (role CUSTOMER) are never listed or
+// Database access for the Users section: the administrator accounts. Website sign-ups (role CUSTOMER) are never listed or
 // touched. Takes a Prisma client so tests can pass a fake.
-const STAFF_ROLES = ['ADMIN', 'VIEWER'];
-const select = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };
+const STAFF_ROLES = ['ADMIN'];
+const select = { id: true, name: true, email: true, role: true, avatarUrl: true, isActive: true, createdAt: true };
 
 export function createStaffStore(prisma) {
   const staffRow = (tx, id) => tx.user.findFirst({ where: { id, role: { in: STAFF_ROLES } }, select });
@@ -33,11 +32,11 @@ export function createStaffStore(prisma) {
     },
 
     // Every account created here is an ADMIN. Throws Prisma P2002 for a taken email.
-    create({ name, email, passwordHash }) {
-      return prisma.user.create({ data: { name, email, passwordHash, role: 'ADMIN', isActive: true }, select });
+    create({ name, email, passwordHash, avatarUrl = null }) {
+      return prisma.user.create({ data: { name, email, passwordHash, avatarUrl, role: 'ADMIN', isActive: true }, select });
     },
 
-    // data: any of name, email, isActive, passwordHash. null = no such staff row.
+    // data: any of name, email, avatarUrl, isActive, passwordHash. null = no such staff row.
     // A new password, a new email or a deactivation signs the person out everywhere.
     update(id, data) {
       return prisma.$transaction(async (tx) => {

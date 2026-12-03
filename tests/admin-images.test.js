@@ -50,16 +50,16 @@ describe('createImageChecker.isValid', () => {
   });
 });
 
-describe('createImageChecker.list', () => {
-  it('lists image files under img/ as relative paths, sorted, and nothing else', () => {
-    const list = images.list();
-    expect(list).toContain('img/logos/forbes.png');
-    expect(list).toEqual([...list].sort());
-    for (const item of list) {
-      expect(item.startsWith('img/')).toBe(true);
-      expect(item).toMatch(/\.(jpe?g|png|webp|svg|gif)$/i);
-      expect(images.isValid(item)).toBe(true);
-    }
+describe('createImageChecker.isValid with folders', () => {
+  it('only accepts a picture inside one of the section folders', () => {
+    expect(images.isValid('img/logos/forbes.png', ['img/logos/'])).toBe(true);
+    expect(images.isValid('img/logos/forbes.png', ['img/gallery/'])).toBe(false);
+    expect(images.isValid('img/customers/dave.jpg', ['img/users/', 'img/customers/'])).toBe(true);
+    expect(images.isValid('img/hero.png', ['img/logos/'])).toBe(false);
+  });
+
+  it('does not let a prefix trick through', () => {
+    expect(images.isValid('img/logos-extra/x.png', ['img/logos/'])).toBe(false);
   });
 });
 
