@@ -1,8 +1,9 @@
 // Renders the database-driven blocks of the home page. Each function returns the markup of the
-// repeated items only (the wrapper stays in public/index.html) and copies today's markup there,
+// repeated items only (the wrapper stays in src/page/index.html) and copies today's markup there,
 // so the page looks the same whether it comes from the database or from the HTML backup.
 // Every database string is escaped; the only markup built from data is **bold** -> <strong>.
 import { escapeHtml as esc } from './escape.js';
+import { blobImagePath } from './image-url.js';
 
 const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // Image paths and icon names come from the database, so they are checked, not just escaped:
@@ -15,6 +16,7 @@ const isSafePath = (path) => typeof path === 'string' && SAFE_PATH.test(path);
 export const isSafeImagePath = isSafePath;
 
 function img(path) {
+  if (blobImagePath(path)) return esc(path); // a full Vercel Blob URL (see image-url.js)
   if (!isSafePath(path)) throw new Error('Invalid image path');
   return esc(`/${path}`);
 }

@@ -5,7 +5,7 @@
 import { API, apiFetch, requireSession } from './auth.js';
 import { renderShell } from './layout.js';
 import { confirmDialog, esc, readError, showFieldErrors, toast } from './ui.js';
-import { ACCEPTED_PICTURES, pictureProblem, uploadPicture } from './upload.js';
+import { ACCEPTED_PICTURES, imageSrc, pictureProblem, uploadPicture } from './upload.js';
 
 const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700';
 const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -14,7 +14,7 @@ const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-
 const labelOf = (item) => item.name ?? item.title ?? item.customerName;
 
 export const thumb = (path) =>
-  path ? `<img src="/${esc(path)}" alt="" class="h-12 w-16 shrink-0 rounded border border-slate-200 bg-slate-50 object-contain" />` : '';
+  path ? `<img src="${esc(imageSrc(path))}" alt="" class="h-12 w-16 shrink-0 rounded border border-slate-200 bg-slate-50 object-contain" />` : '';
 
 // Field types: how each one is drawn in the form, read from it and filled into it.
 // `ctx.options` holds the choices of 'checkboxes' and 'select' fields.
@@ -128,7 +128,7 @@ function setUpload(form, name, { path, file }) {
   state.file = file;
   state.previewUrl = file ? URL.createObjectURL(file) : null;
   const preview = form.querySelector(`[data-preview-for="${name}"]`);
-  const shown = state.previewUrl ?? (path ? `/${path}` : '');
+  const shown = state.previewUrl ?? (path ? imageSrc(path) : '');
   if (preview) {
     preview.classList.toggle('hidden', !shown);
     preview.src = shown;

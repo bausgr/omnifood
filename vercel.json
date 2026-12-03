@@ -1,0 +1,168 @@
+{
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com;form-action 'self';frame-ancestors 'self';img-src 'self' data: https://*.public.blob.vercel-storage.com blob:;object-src 'none';script-src 'self' blob: https://cdn.tailwindcss.com;script-src-attr 'none';style-src 'self' https://fonts.googleapis.com 'unsafe-inline';connect-src 'self'"
+        },
+        {
+          "key": "cross-origin-opener-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "cross-origin-resource-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "origin-agent-cluster",
+          "value": "?1"
+        },
+        {
+          "key": "referrer-policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "strict-transport-security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "x-content-type-options",
+          "value": "nosniff"
+        },
+        {
+          "key": "x-dns-prefetch-control",
+          "value": "off"
+        },
+        {
+          "key": "x-download-options",
+          "value": "noopen"
+        },
+        {
+          "key": "x-frame-options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "x-permitted-cross-domain-policies",
+          "value": "none"
+        },
+        {
+          "key": "x-xss-protection",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com;form-action 'self';frame-ancestors 'self';img-src 'self' data: https://*.public.blob.vercel-storage.com blob:;object-src 'none';script-src 'self' blob: https://cdn.tailwindcss.com;script-src-attr 'none';style-src 'self' https://fonts.googleapis.com 'unsafe-inline';connect-src 'self'"
+        },
+        {
+          "key": "cross-origin-opener-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "cross-origin-resource-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "origin-agent-cluster",
+          "value": "?1"
+        },
+        {
+          "key": "referrer-policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "strict-transport-security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "x-content-type-options",
+          "value": "nosniff"
+        },
+        {
+          "key": "x-dns-prefetch-control",
+          "value": "off"
+        },
+        {
+          "key": "x-download-options",
+          "value": "noopen"
+        },
+        {
+          "key": "x-frame-options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "x-permitted-cross-domain-policies",
+          "value": "none"
+        },
+        {
+          "key": "x-xss-protection",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "source": "/((?!admin|api/).*)",
+      "headers": [
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'self';base-uri 'self';font-src 'self' https://fonts.gstatic.com;form-action 'self';frame-ancestors 'self';img-src 'self' data: https://*.public.blob.vercel-storage.com;object-src 'none';script-src 'self' blob:;script-src-attr 'none';style-src 'self' https://fonts.googleapis.com 'unsafe-inline';connect-src 'self'"
+        },
+        {
+          "key": "cross-origin-opener-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "cross-origin-resource-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "origin-agent-cluster",
+          "value": "?1"
+        },
+        {
+          "key": "referrer-policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "strict-transport-security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "x-content-type-options",
+          "value": "nosniff"
+        },
+        {
+          "key": "x-dns-prefetch-control",
+          "value": "off"
+        },
+        {
+          "key": "x-download-options",
+          "value": "noopen"
+        },
+        {
+          "key": "x-frame-options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "x-permitted-cross-domain-policies",
+          "value": "none"
+        },
+        {
+          "key": "x-xss-protection",
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "src/server.js": {
+      "includeFiles": "src/page/**"
+    }
+  }
+}

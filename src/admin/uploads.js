@@ -3,8 +3,8 @@
 // the Content-Type the browser claims), picks a random file name, and saves it in that section's
 // folder. Mounted behind requireAuth, the CSRF check and the admin rate limit (see routes.js).
 //
-// Storage is the local disk (public/img/<section>/). A host without a persistent disk (Vercel)
-// needs this save step replaced by a blob store before deploying: see CLAUDE.md.
+// Storage: the local disk (public/img/<section>/) in development; Vercel Blob when
+// BLOB_READ_WRITE_TOKEN is set (Vercel has no persistent disk). Replaced pictures are never deleted.
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,7 +28,11 @@ export function sniffImageType(buffer) {
   return null;
 }
 
-export function createUploadRouter({ publicDir, signedIn }) {
+const CONTENT_TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+
+// `blobToken`: the Vercel Blob read-write token. Set (on Vercel) → pictures go to Blob; empty
+// (local development) → they are written under public/.
+export function createUploadRouter({ publicDir, signedIn, blobToken = '' }) {
   const router = express.Router();
 
   router.post(
@@ -47,12 +51,26 @@ export function createUploadRouter({ publicDir, signedIn }) {
 
       const folder = SECTION_FOLDERS[req.params.section];
       const name = `${crypto.randomBytes(8).toString('hex')}.${extension}`;
-      const directory = path.resolve(publicDir, folder);
-      await fs.mkdir(directory, { recursive: true });
-      await fs.writeFile(path.join(directory, name), bytes, { flag: 'wx' });
+      let stored;
+      if (blobToken) {
+        // Vercel: no persistent disk, so the file goes to Vercel Blob and the full URL is stored.
+        const { put } = await import('@vercel/blob');
+        const blob = await put(`${folder}${name}`, bytes, {
+          access: 'public',
+          addRandomSuffix: false,
+          contentType: CONTENT_TYPES[extension],
+          token: blobToken,
+        });
+        stored = blob.url;
+      } else {
+        const directory = path.resolve(publicDir, folder);
+        await fs.mkdir(directory, { recursive: true });
+        await fs.writeFile(path.join(directory, name), bytes, { flag: 'wx' });
+        stored = `${folder}${name}`;
+      }
 
       console.info(JSON.stringify({ audit: 'image.upload', actor: req.user.id, section: req.params.section, bytes: bytes.length, at: new Date().toISOString() }));
-      return res.status(201).json({ path: `${folder}${name}` });
+      return res.status(201).json({ path: stored });
     },
     (error, req, res, next) => {
       if (error?.type === 'entity.too.large') return res.status(413).json({ error: MESSAGE });

@@ -1,4 +1,4 @@
-// Builds the home page: public/index.html keeps today's content as a backup, with marker pairs
+// Builds the home page: src/page/index.html keeps today's content as a backup, with marker pairs
 // (<!-- db:NAME --> ... <!-- /db:NAME -->) around the blocks that come from the database.
 // A block with data from the database replaces what is between its markers; a block with no data,
 // or any database failure, leaves the backup in place, so the page always works.

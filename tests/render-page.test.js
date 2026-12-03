@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createPageRenderer } from '../src/lib/render-page.js';
 import { contentFromSeed } from './helpers.js';
 
-const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../src/page/index.html', import.meta.url), 'utf8');
 const sourceOf = (content) => ({ load: vi.fn(async () => content) });
 
 describe('createPageRenderer', () => {

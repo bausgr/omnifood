@@ -9,3 +9,4 @@ dist/
 .nuxt/
 .output/
 .vercel/
+public/vendor/

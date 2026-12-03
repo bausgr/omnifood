@@ -10,6 +10,7 @@ export default [
       '.superpowers/**',
       '.playwright-mcp/**',
       'src/generated/**',
+      'public/vendor/**', // Ionicons copied at build time (scripts/copy-ionicons.js)
     ],
   },
   js.configs.recommended,

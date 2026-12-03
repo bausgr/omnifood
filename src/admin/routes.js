@@ -38,7 +38,7 @@ export function createAdminRouter({ auth, store, staff, content, config, publicD
   });
 
   // The upload box of the forms: one picture into the folder of its own section.
-  router.use('/uploads', createUploadRouter({ publicDir, signedIn }));
+  router.use('/uploads', createUploadRouter({ publicDir, signedIn, blobToken: config.blobToken }));
 
   // Administrator accounts: every method, reading included, is for ADMIN only.
   router.use('/users', signedIn, requireAdmin, createUsersRouter({ staff, images }));

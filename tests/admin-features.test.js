@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 import { createAdminStore } from '../src/admin/store.js';
 import { createPageRenderer } from '../src/lib/render-page.js';
 import { contentFromSeed, fakeUsers, testConfig } from './helpers.js';
@@ -117,7 +117,7 @@ describe('logo pictures stay in their own folder', () => {
 });
 
 describe('what the page does with the edits', () => {
-  const html = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page', 'index.html'), 'utf8');
 
   // Review Focus 3
   it('shows HTML typed into a name as text, never as markup', async () => {
