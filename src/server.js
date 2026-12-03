@@ -1,3 +1,4 @@
+import express from 'express';
 import { loadConfig } from './config.js';
 import { createApp } from './create-app.js';
 import { createBrevoClient } from './lib/brevo.js';
@@ -26,7 +27,11 @@ const prisma = createPrisma(config.databaseUrl);
 const users = createUsersStore(prisma);
 const content = createContentSource(prisma);
 const admin = { auth: createAuthStore(prisma), store: createAdminStore(prisma), staff: createStaffStore(prisma) };
-const app = createApp({ config, brevo, users, content, admin });
+// Vercel only accepts an entry file that imports express itself, so the app built by
+// createApp() is mounted on a thin outer express app (its own settings, such as trust proxy, still apply).
+const app = express();
+app.disable('x-powered-by');
+app.use(createApp({ config, brevo, users, content, admin }));
 
 if (!process.env.VERCEL) {
   // Express 5 passes listen errors (for example a port already in use) to the callback.
