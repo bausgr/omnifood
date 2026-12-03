@@ -549,10 +549,9 @@
 
 /* Focus inside the CTA: dark outline with a gap, visible on the orange background
    and different from the invalid-field ring below */
-.cta *:focus {
+.cta *:focus-visible {
   outline: 3px solid #45260a;
   outline-offset: 4px;
-  box-shadow: none;
 }
 
 /**************************/
