@@ -10,7 +10,6 @@ datasource db {
 
 enum Role {
   ADMIN
-  VIEWER // read-only admin login, for demos
   CUSTOMER
 }
 
@@ -132,7 +131,6 @@ model Pricing {
 
 model PricingFeature {
   id          Int    @id @default(autoincrement())
-  icon        String
   title       String
   description String
   sortOrder   Int    @map("sort_order")

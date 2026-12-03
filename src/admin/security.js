@@ -25,12 +25,17 @@ export function publicSecurityHeaders() {
   return helmet({ contentSecurityPolicy: { directives: publicDirectives } });
 }
 
-// The admin area's policy: the same, plus the Tailwind Play CDN script. Still no inline scripts
-// (the admin pages keep their scripts in files).
+// The admin area's policy: the same, plus the Tailwind Play CDN script and blob: pictures (the
+// preview of a file chosen in an upload box, before it is saved). Still no inline scripts (the
+// admin pages keep their scripts in files).
 export function adminSecurityHeaders() {
   return helmet({
     contentSecurityPolicy: {
-      directives: { ...publicDirectives, scriptSrc: [...publicDirectives.scriptSrc, 'https://cdn.tailwindcss.com'] },
+      directives: {
+        ...publicDirectives,
+        scriptSrc: [...publicDirectives.scriptSrc, 'https://cdn.tailwindcss.com'],
+        imgSrc: [...publicDirectives.imgSrc, 'blob:'],
+      },
     },
   });
 }

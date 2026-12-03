@@ -10,7 +10,6 @@ const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 // Only plain relative paths made of letters, digits, _ - . / are allowed (no "..", no "//").
 // A bad value makes its block throw, and render-page.js then keeps that block's HTML backup.
 const SAFE_PATH = /^(?!.*\.\.)(?!.*\/\/)[A-Za-z0-9][A-Za-z0-9_\-./]*$/;
-const SAFE_ICON = /^[a-z0-9-]+$/;
 const isSafePath = (path) => typeof path === 'string' && SAFE_PATH.test(path);
 // The admin area checks image fields with the same rule, so it can never store a path the page would refuse.
 export const isSafeImagePath = isSafePath;
@@ -20,10 +19,10 @@ function img(path) {
   return esc(`/${path}`);
 }
 
-function iconName(name) {
-  if (typeof name !== 'string' || !SAFE_ICON.test(name)) throw new Error('Invalid icon name');
-  return name;
-}
+// The icons of the "Both plans include" list are fixed on the page, chosen by position (the admin
+// only edits title, text and order). Items beyond the fourth get the neutral last icon.
+const PLAN_FEATURE_ICONS = ['infinite-outline', 'nutrition-outline', 'leaf-outline', 'pause-outline'];
+const PLAN_FEATURE_FALLBACK_ICON = 'checkmark-outline';
 
 function formatPrice(price) {
   const number = Number(price);
@@ -87,8 +86,8 @@ const plan = (item) => `<div class="pricing-plan pricing-plan--${slug(item.title
   </div>
 </div>`;
 
-const planFeature = (item) => `<div class="feature">
-  <ion-icon class="feature-icon" name="${iconName(item.icon)}"></ion-icon>
+const planFeature = (item, index) => `<div class="feature">
+  <ion-icon class="feature-icon" name="${PLAN_FEATURE_ICONS[index] ?? PLAN_FEATURE_FALLBACK_ICON}"></ion-icon>
   <p class="feature-title">${esc(item.title)}</p>
   <p class="feature-text">${esc(item.description)}</p>
 </div>`;

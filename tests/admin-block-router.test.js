@@ -53,8 +53,8 @@ function setup({ role = 'ADMIN', store = fakeStore() } = {}) {
 }
 
 describe('block router: reading', () => {
-  it('lists the items, also for the read-only role', async () => {
-    const { app } = setup({ role: 'VIEWER' });
+  it('lists the items for an administrator', async () => {
+    const { app } = setup();
     const res = await request(app).get('/things');
     expect(res.status).toBe(200);
     expect(res.body.items.map((i) => i.name)).toEqual(['A', 'B', 'C']);
@@ -62,8 +62,8 @@ describe('block router: reading', () => {
 });
 
 describe('block router: who may write', () => {
-  it('refuses every write for VIEWER with 403, and changes nothing', async () => {
-    const { app, store, content } = setup({ role: 'VIEWER' });
+  it('refuses every write for a non-administrator role with 403, and changes nothing', async () => {
+    const { app, store, content } = setup({ role: 'CUSTOMER' });
     expect((await request(app).post('/things').send({ name: 'X' })).status).toBe(403);
     expect((await request(app).patch('/things/1').send({ name: 'X' })).status).toBe(403);
     expect((await request(app).delete('/things/1')).status).toBe(403);

@@ -1,8 +1,9 @@
 // Users: the administrator accounts that can sign in to this admin area. Add, edit and delete.
-// (Website sign-ups are not shown here and are never touched.)
+// (Website sign-ups are not shown here and are never touched: see the Customers page.)
 import { API, apiFetch, requireSession } from './auth.js';
 import { renderShell } from './layout.js';
 import { confirmDialog, esc, readError, showFieldErrors, toast } from './ui.js';
+import { ACCEPTED_PICTURES, pictureProblem, uploadPicture } from './upload.js';
 
 const INPUT = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-rose-700';
 const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50';
@@ -55,6 +56,21 @@ function field(name, label, input, help) {
   </div>`;
 }
 
+// The photo field: the stored path and, when a new file was chosen, the file (uploaded on save).
+const photo = { path: '', file: null, previewUrl: null };
+
+function setPhoto(form, { path, file }) {
+  if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+  photo.path = path;
+  photo.file = file;
+  photo.previewUrl = file ? URL.createObjectURL(file) : null;
+  const shown = photo.previewUrl ?? (path ? `/${path}` : '');
+  const preview = form.querySelector('#avatarPreview');
+  preview.src = shown;
+  preview.classList.toggle('hidden', !shown);
+  form.querySelector('#avatarClear').classList.toggle('hidden', !shown);
+}
+
 function drawForm(isNew) {
   dialog.innerHTML = `
     <form id="editForm" novalidate class="p-6">
@@ -63,6 +79,15 @@ function drawForm(isNew) {
       <div class="mt-4 space-y-4">
         ${field('name', 'Name', `<input id="field-name" name="name" type="text" autocomplete="off" maxlength="80" class="${INPUT}" aria-describedby="name-error" />`)}
         ${field('email', 'Email address', `<input id="field-email" name="email" type="email" autocomplete="off" maxlength="254" class="${INPUT}" aria-describedby="email-error" />`)}
+        ${field(
+          'avatarUrl',
+          'Photo (optional)',
+          `<input id="field-avatarUrl" name="avatarUrl" type="file" accept="${ACCEPTED_PICTURES}" class="${INPUT} file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm file:font-medium file:text-slate-700" aria-describedby="avatarUrl-error" />
+           <div class="mt-2 flex items-center gap-3">
+             <img id="avatarPreview" src="" alt="Preview" class="hidden h-16 w-16 rounded-full border border-slate-200 bg-slate-50 object-cover" />
+             <button type="button" id="avatarClear" class="${BUTTON} hidden">Remove photo</button>
+           </div>`,
+        )}
         ${field(
           'password',
           isNew ? 'Password' : 'New password',
@@ -95,6 +120,22 @@ function drawForm(isNew) {
   const form = dialog.querySelector('form');
   form.addEventListener('submit', save);
   form.querySelector('#cancelBtn').addEventListener('click', () => dialog.close());
+  form.elements.avatarUrl.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    showFieldErrors(form, {});
+    const problem = file ? pictureProblem(file) : null;
+    if (problem) {
+      event.target.value = '';
+      showFieldErrors(form, { avatarUrl: problem });
+      return;
+    }
+    setPhoto(form, { path: photo.path, file: file ?? null });
+  });
+  form.querySelector('#avatarClear').addEventListener('click', () => {
+    form.elements.avatarUrl.value = '';
+    setPhoto(form, { path: '', file: null });
+    form.elements.avatarUrl.focus();
+  });
   return form;
 }
 
@@ -102,6 +143,7 @@ const readForm = (form) => ({
   name: form.elements.name.value,
   email: form.elements.email.value,
   password: form.elements.password.value,
+  avatarUrl: photo.path,
   ...(form.elements.isActive ? { isActive: form.elements.isActive.checked } : {}),
   ...(form.elements.currentPassword ? { currentPassword: form.elements.currentPassword.value } : {}),
 });
@@ -109,6 +151,7 @@ const readForm = (form) => ({
 function openForm(item) {
   editingId = item?.id ?? null;
   const form = drawForm(!item);
+  setPhoto(form, { path: item?.avatarUrl ?? '', file: null });
   form.querySelector('#editTitle').textContent = item ? 'Edit user' : 'Add user';
   if (item) {
     form.elements.name.value = item.name;
@@ -123,6 +166,27 @@ function openForm(item) {
 async function save(event) {
   event.preventDefault();
   const form = event.currentTarget;
+  const saveBtn = form.querySelector('#saveBtn');
+  const formError = form.querySelector('#formError');
+  formError.classList.add('hidden');
+  if (photo.file) {
+    saveBtn.disabled = true;
+    try {
+      const result = await uploadPicture('users', photo.file);
+      if (result.error) {
+        showFieldErrors(form, { avatarUrl: result.error });
+        saveBtn.disabled = false;
+        return;
+      }
+      photo.path = result.path; // stored now; saving again never uploads twice
+      photo.file = null;
+    } catch {
+      formError.textContent = 'Could not reach the server. Please try again.';
+      formError.classList.remove('hidden');
+      saveBtn.disabled = false;
+      return;
+    }
+  }
   const all = readForm(form);
   let body = all;
   if (editingId) {
@@ -132,13 +196,11 @@ async function save(event) {
     // Changing the email or the password also sends your own password for confirmation.
     if (body.email !== undefined || body.password !== undefined) body.currentPassword = all.currentPassword;
     if (!Object.keys(body).length) {
+      saveBtn.disabled = false;
       dialog.close();
       return;
     }
   }
-  const saveBtn = form.querySelector('#saveBtn');
-  const formError = form.querySelector('#formError');
-  formError.classList.add('hidden');
   saveBtn.disabled = true;
   try {
     const res = await apiFetch(editingId ? `${url}/${editingId}` : url, {
@@ -171,14 +233,13 @@ function render(focusSelector) {
   list.innerHTML = items
     .map((item) => {
       const self = item.id === me?.id;
-      const legacy = item.role !== 'ADMIN';
       const name = esc(item.name);
       const pills = [
         self ? `<span class="${PILL} bg-brand-50 text-brand-700 ring-brand-500/20">You</span>` : '',
-        legacy ? `<span class="${PILL} bg-amber-50 text-amber-900 ring-amber-600/20">Old demo account, cannot sign in</span>` : '',
         !item.isActive ? `<span class="${PILL} bg-slate-100 text-slate-600 ring-slate-500/20">Switched off</span>` : '',
       ].join('');
       return `<li class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
+        ${item.avatarUrl ? `<img src="/${esc(item.avatarUrl)}" alt="" class="h-10 w-10 shrink-0 rounded-full border border-slate-200 bg-slate-50 object-cover" />` : ''}
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-slate-900">${name}${pills}</p>
           <p class="truncate text-sm text-slate-600">${esc(item.email)}</p>

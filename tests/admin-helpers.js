@@ -12,7 +12,6 @@ export function adminUsers() {
   const base = { passwordHash: testHash, isActive: true };
   return [
     { id: 1, name: 'Ada Admin', email: 'admin@example.com', role: 'ADMIN', ...base },
-    { id: 2, name: 'Vic Viewer', email: 'viewer@example.com', role: 'VIEWER', ...base },
     { id: 3, name: 'Cy Customer', email: 'customer@example.com', role: 'CUSTOMER', ...base },
     { id: 4, name: 'Ina Inactive', email: 'inactive@example.com', role: 'ADMIN', ...base, isActive: false },
     { id: 5, name: 'Nora NoPassword', email: 'nopassword@example.com', role: 'ADMIN', ...base, passwordHash: null },
@@ -87,10 +86,10 @@ export function fakePrisma(models = {}) {
 
 // A fresh app per call: each app has its own in-memory rate-limit counters.
 // `clock` ({ time }) replaces Date.now so tests can move time forward.
-export function adminApp({ auth = fakeAuthStore(), store = {}, staff, content, clock } = {}) {
+export function adminApp({ auth = fakeAuthStore(), store = {}, staff, content, clock, publicDir } = {}) {
   const contentSource = content ?? { load: async () => null, invalidate: vi.fn() };
   const now = clock ? () => clock.time : Date.now;
-  const app = createApp({ config: testConfig(), brevo: null, users: fakeUsers(), content: contentSource, admin: { auth, store, staff }, now });
+  const app = createApp({ config: testConfig(), brevo: null, users: fakeUsers(), content: contentSource, admin: { auth, store, staff, ...(publicDir ? { publicDir } : {}) }, now });
   return { app, auth, store, content: contentSource };
 }
 

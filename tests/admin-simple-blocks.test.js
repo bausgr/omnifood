@@ -42,16 +42,15 @@ const BLOCKS = [
   {
     path: 'plan-features',
     model: 'pricingFeature',
-    rows: [{ id: 1, icon: 'leaf-outline', title: 'No waste', description: 'Recycled containers.', sortOrder: 1 }],
-    valid: { icon: 'flame-outline', title: ' Fresh ', description: 'Cooked today.' },
-    saved: { icon: 'flame-outline', title: 'Fresh', description: 'Cooked today.' },
+    rows: [{ id: 1, title: 'No waste', description: 'Recycled containers.', sortOrder: 1 }],
+    valid: { title: ' Fresh ', description: 'Cooked today.' },
+    saved: { title: 'Fresh', description: 'Cooked today.' },
     invalid: [
-      [{ icon: 'Flame Outline', title: 'x', description: 'x' }, 'icon'],
-      [{ icon: 'flame-outline', title: '', description: 'x' }, 'title'],
-      [{ icon: 'flame-outline', title: 'x', description: 'a'.repeat(201) }, 'description'],
-      [{ icon: '', title: 'x', description: 'x' }, 'icon'],
+      [{ title: '', description: 'x' }, 'title'],
+      [{ title: 'x', description: 'a'.repeat(201) }, 'description'],
+      [{ title: 'x', description: '' }, 'description'],
     ],
-    edit: { icon: 'nutrition-outline' },
+    edit: { description: 'Brand new text.' },
     html: 'title',
   },
 ];

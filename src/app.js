@@ -37,7 +37,7 @@ export function createApp({ config, brevo, users, content, admin, now = Date.now
   if (admin) {
     // The admin pages are static files; they get a CSRF cookie so the sign-in form can post.
     app.use('/admin', cookieParser(), issueCsrfCookie);
-    app.use('/api/admin', createAdminRouter({ ...admin, content, config, publicDir, now }));
+    app.use('/api/admin', createAdminRouter({ publicDir, ...admin, content, config, now }));
   }
 
   // Ionicons from the npm package, so no third-party script runs on the page.

@@ -25,13 +25,6 @@ describe('admin sign-in', () => {
     expect(refresh).toMatch(/Path=\/api\/admin\/auth/);
   });
 
-  it('refuses an account that still has the retired VIEWER role', async () => {
-    const client = await adminClient(adminApp().app);
-    const res = await client.login('viewer@example.com');
-    expect(res.status).toBe(401);
-    expect(res.body.user).toBeUndefined();
-  });
-
   it('answers every failure with the same 401', async () => {
     const client = await adminClient(adminApp().app);
     const bad = [

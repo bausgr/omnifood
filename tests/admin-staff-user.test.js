@@ -23,7 +23,7 @@ describe('upsertStaffUser', () => {
     expect(prisma.user.create.mock.calls[0][0].data).toEqual({ email: 'admin@example.com', name: 'Chris', role: 'ADMIN', passwordHash: 'hash', isActive: true });
   });
 
-  it.each(['CUSTOMER', 'STAFF', 'VIEWER', 'admin', '', undefined])('refuses the role %j and writes nothing', async (role) => {
+  it.each(['CUSTOMER', 'STAFF', 'admin', '', undefined])('refuses the role %j and writes nothing', async (role) => {
     const prisma = fakePrisma();
     await expect(upsertStaffUser(prisma, { ...INPUT, role })).rejects.toThrow(/role/i);
     expect(prisma.user.create).not.toHaveBeenCalled();
@@ -38,7 +38,7 @@ describe('upsertStaffUser', () => {
   });
 
   it('updates an existing staff user (password, role, active) and signs them out everywhere', async () => {
-    const prisma = fakePrisma({ id: 3, role: 'VIEWER', email: 'admin@example.com' });
+    const prisma = fakePrisma({ id: 3, role: 'ADMIN', email: 'admin@example.com' });
     const result = await upsertStaffUser(prisma, INPUT);
     expect(result.created).toBe(false);
     expect(prisma.user.update.mock.calls[0][0]).toEqual({

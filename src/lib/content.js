@@ -43,7 +43,7 @@ async function loadFromDatabase(prisma) {
       subtitle: row.subtitle,
       attributes: Array.isArray(row.attributes) ? row.attributes.map(String) : [],
     })),
-    planFeatures: planFeatures.map((row) => ({ icon: row.icon, title: row.title, description: row.description })),
+    planFeatures: planFeatures.map((row) => ({ title: row.title, description: row.description })),
   };
 }
 

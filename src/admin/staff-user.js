@@ -1,8 +1,6 @@
 // Creates or updates an admin-area login (ADMIN). Used by scripts/create-user.js.
 // Takes a Prisma client so tests can pass a fake.
 const STAFF_ROLES = ['ADMIN'];
-// Rows with the retired VIEWER demo role may still exist; they can be promoted or renamed, never created.
-const EXISTING_STAFF_ROLES = ['ADMIN', 'VIEWER'];
 
 // null when fine, else the message to show.
 export function validatePassword(password) {
@@ -23,7 +21,7 @@ export async function upsertStaffUser(prisma, { email, name, role, passwordHash 
     const user = await prisma.user.create({ data: { email: cleanEmail, name: cleanName, role, passwordHash, isActive: true } });
     return { user, created: true };
   }
-  if (!EXISTING_STAFF_ROLES.includes(existing.role)) throw new Error('That email belongs to a customer account; use another email.');
+  if (!STAFF_ROLES.includes(existing.role)) throw new Error('That email belongs to a customer account; use another email.');
 
   // Only these fields change; a new password signs the person out everywhere.
   const user = await prisma.user.update({ where: { id: existing.id }, data: { name: cleanName, role, passwordHash, isActive: true } });
